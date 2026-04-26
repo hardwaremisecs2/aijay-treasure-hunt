@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aijay Ang's Treasure Hunt</title>
+  <style>
+    :root {
+      --sky: #7dd3fc;
+      --sun: #fde047;
+      --mint: #86efac;
+      --peach: #fdba74;
+      --pink: #f9a8d4;
+      --berry: #8b5cf6;
+      --ocean: #0f766e;
+      --paper: #fffdf7;
+      --ink: #1f2937;
+      --good: #15803d;
+      --oops: #b45309;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Comic Sans MS", "Trebuchet MS", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(253, 224, 71, 0.8), transparent 30%),
+        radial-gradient(circle at top right, rgba(249, 168, 212, 0.7), transparent 28%),
+        linear-gradient(180deg, #b9f6ff 0%, #d9ffcc 50%, #fff2b2 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      overflow-x: hidden;
+    }
+
+    .stars,
+    .stars::before,
+    .stars::after {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      content: "";
+      background-image:
+        radial-gradient(circle, rgba(255, 255, 255, 0.95) 0 2px, transparent 3px),
+        radial-gradient(circle, rgba(255, 255, 255, 0.95) 0 1.5px, transparent 2.5px),
+        radial-gradient(circle, rgba(255, 255, 255, 0.75) 0 1.5px, transparent 2px);
+      background-size: 180px 180px, 240px 240px, 320px 320px;
+      animation: drift 18s linear infinite;
+      opacity: 0.45;
+    }
+
+    .stars::before {
+      animation-duration: 24s;
+      transform: translateY(40px);
+    }
+
+    .stars::after {
+      animation-duration: 30s;
+      transform: translateY(-40px);
+    }
+
+    .card {
+      position: relative;
+      width: min(100%, 760px);
+      background: rgba(255, 253, 247, 0.94);
+      border: 4px solid rgba(255, 255, 255, 0.9);
+      border-radius: 28px;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(15, 118, 110, 0.18);
+      backdrop-filter: blur(6px);
+    }
+
+    .intro-screen {
+      display: block;
+      text-align: center;
+      animation: fadeUp 0.8s ease;
+    }
+
+    .intro-screen.hide {
+      display: none;
+    }
+
+    .intro-title {
+      margin: 0 0 10px;
+      font-size: clamp(2rem, 5vw, 3rem);
+      color: #be185d;
+      line-height: 1.08;
+    }
+
+    .intro-subtitle {
+      margin: 0 0 18px;
+      font-size: clamp(1rem, 2.8vw, 1.2rem);
+    }
+
+    .intro-photo-btn {
+      display: block;
+      width: 100%;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      box-shadow: none;
+    }
+
+    .intro-photo-btn:hover {
+      transform: none;
+      box-shadow: none;
+    }
+
+    .intro-photo-wrap {
+      position: relative;
+      max-width: 440px;
+      margin: 0 auto;
+      border-radius: 28px;
+      overflow: hidden;
+      border: 6px solid white;
+      box-shadow: 0 20px 36px rgba(190, 24, 93, 0.18);
+    }
+
+    .intro-photo {
+      display: block;
+      width: 100%;
+      aspect-ratio: 4 / 5;
+      object-fit: cover;
+    }
+
+    .intro-overlay {
+      position: absolute;
+      inset: auto 14px 14px 14px;
+      padding: 14px 16px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.92);
+      color: #831843;
+      font-weight: 700;
+      font-size: clamp(1rem, 2.6vw, 1.15rem);
+      line-height: 1.35;
+    }
+
+    .intro-tap {
+      margin-top: 16px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--berry);
+      animation: partyPulse 1.4s ease infinite;
+    }
+
+    .hunt-content {
+      display: none;
+    }
+
+    .hunt-content.show {
+      display: block;
+      animation: fadeUp 0.7s ease;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--sun), var(--peach));
+      font-weight: 700;
+      font-size: 0.95rem;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: clamp(2rem, 5vw, 3.6rem);
+      line-height: 1;
+      color: var(--ocean);
+    }
+
+    .intro {
+      font-size: clamp(1rem, 2.5vw, 1.2rem);
+      margin: 0 0 20px;
+    }
+
+    .progress {
+      margin: 0 0 20px;
+      font-weight: 700;
+      color: var(--berry);
+      font-size: 1.1rem;
+    }
+
+    .question-box,
+    .game-box,
+    .space-box,
+    .reveal-box {
+      background: white;
+      border-radius: 24px;
+      padding: 22px;
+      border: 3px dashed #bae6fd;
+    }
+
+    .question-box.pop {
+      animation: pop 0.45s ease;
+    }
+
+    .question-label {
+      display: inline-block;
+      margin-bottom: 12px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: #ecfeff;
+      color: var(--ocean);
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    .riddle {
+      font-size: clamp(1.35rem, 4vw, 1.8rem);
+      line-height: 1.35;
+      margin: 0 0 18px;
+    }
+
+    .answer-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 18px;
+      padding: 16px 22px;
+      font-size: 1.1rem;
+      font-family: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+    }
+
+    button:hover {
+      transform: translateY(-2px) scale(1.01);
+      box-shadow: 0 12px 18px rgba(15, 23, 42, 0.12);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    .check-btn {
+      background: linear-gradient(135deg, var(--mint), #22c55e);
+      color: #053b1c;
+    }
+
+    .option-btn {
+      min-height: 68px;
+      background: linear-gradient(135deg, #ffffff, #e0f2fe);
+      color: var(--ink);
+      border: 3px solid #bfdbfe;
+      text-align: left;
+    }
+
+    .option-btn:hover {
+      border-color: var(--berry);
+    }
+
+    .option-btn.correct {
+      background: linear-gradient(135deg, #dcfce7, #86efac);
+      border-color: #22c55e;
+      color: #14532d;
+    }
+
+    .option-btn.wrong {
+      background: linear-gradient(135deg, #ffedd5, #fdba74);
+      border-color: #fb923c;
+      color: #7c2d12;
+    }
+
+    .reveal-btn {
+      display: none;
+      width: 100%;
+      margin-top: 18px;
+      background: linear-gradient(135deg, var(--pink), var(--berry));
+      color: white;
+      font-size: clamp(1.2rem, 4vw, 1.5rem);
+    }
+
+    .reveal-btn.show {
+      display: block;
+      animation: bounceIn 0.7s ease;
+    }
+
+    .reveal-btn.party {
+      animation:
+        bounceIn 0.7s ease,
+        partyPulse 1s ease 2;
+    }
+
+    .message {
+      min-height: 32px;
+      margin: 14px 0 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .message.success {
+      color: var(--good);
+    }
+
+    .message.error {
+      color: var(--oops);
+    }
+
+    .game-box {
+      display: none;
+      margin-top: 18px;
+      text-align: center;
+      animation: fadeUp 0.8s ease;
+    }
+
+    .game-box.show {
+      display: block;
+    }
+
+    .game-box h2 {
+      margin: 0 0 10px;
+      font-size: clamp(1.6rem, 4vw, 2.2rem);
+      color: #0f766e;
+    }
+
+    .game-box p {
+      margin: 0 0 14px;
+      font-size: 1.08rem;
+    }
+
+    .space-box {
+      display: none;
+      margin-top: 18px;
+      text-align: center;
+      animation: fadeUp 0.8s ease;
+    }
+
+    .space-box.show {
+      display: block;
+    }
+
+    .space-box h2 {
+      margin: 0 0 10px;
+      font-size: clamp(1.6rem, 4vw, 2.2rem);
+      color: #312e81;
+    }
+
+    .space-box p {
+      margin: 0 0 14px;
+      font-size: 1.08rem;
+    }
+
+    .space-field {
+      position: relative;
+      overflow: hidden;
+      min-height: 250px;
+      border-radius: 24px;
+      border: 4px solid #c4b5fd;
+      background:
+        radial-gradient(circle at 10% 15%, rgba(255, 255, 255, 0.95) 0 2px, transparent 3px),
+        radial-gradient(circle at 80% 20%, rgba(255, 255, 255, 0.85) 0 2px, transparent 3px),
+        radial-gradient(circle at 60% 55%, rgba(255, 255, 255, 0.85) 0 2px, transparent 3px),
+        radial-gradient(circle at 30% 70%, rgba(255, 255, 255, 0.85) 0 2px, transparent 3px),
+        linear-gradient(180deg, #1e1b4b 0%, #312e81 55%, #4338ca 100%);
+      margin-top: 16px;
+    }
+
+    .alien {
+      position: absolute;
+      top: 52px;
+      left: -70px;
+      padding: 6px 10px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.12);
+      font-size: 3rem;
+      line-height: 1;
+      user-select: none;
+      pointer-events: none;
+      animation: alienFly 3.8s linear infinite;
+    }
+
+    .alien.hit {
+      transform: scale(1.2) rotate(12deg);
+      opacity: 0.9;
+    }
+
+    .spaceship {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 3rem;
+      filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.28));
+      pointer-events: none;
+    }
+
+    .laser {
+      position: absolute;
+      bottom: 78px;
+      left: 50%;
+      width: 8px;
+      height: 0;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #fef08a, #f43f5e);
+      opacity: 0;
+      transform: translateX(-50%);
+    }
+
+    .laser.fire {
+      animation: laserBlast 0.35s ease-out;
+    }
+
+    .space-controls {
+      margin-top: 14px;
+    }
+
+    .space-shoot-btn {
+      background: linear-gradient(135deg, #fef08a, #f97316);
+      color: #431407;
+    }
+
+    .space-message {
+      min-height: 32px;
+      margin-top: 14px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #312e81;
+    }
+
+    .duck-field {
+      position: relative;
+      overflow: hidden;
+      min-height: 220px;
+      border-radius: 24px;
+      border: 4px solid #bae6fd;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.8), transparent 18%),
+        linear-gradient(180deg, #93c5fd 0%, #d9f99d 72%, #86efac 72%, #4ade80 100%);
+      margin-top: 16px;
+    }
+
+    .duck-field::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 48px;
+      background:
+        radial-gradient(circle at 20px 10px, #facc15 0 8px, transparent 9px),
+        radial-gradient(circle at 90px 20px, #fb7185 0 7px, transparent 8px),
+        radial-gradient(circle at 160px 14px, #60a5fa 0 8px, transparent 9px),
+        radial-gradient(circle at 240px 24px, #f97316 0 7px, transparent 8px);
+      opacity: 0.8;
+    }
+
+    .duck {
+      position: absolute;
+      top: 108px;
+      left: -90px;
+      padding: 8px 10px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.35);
+      font-size: 3.1rem;
+      line-height: 1;
+      cursor: crosshair;
+      user-select: none;
+      transition: transform 0.18s ease;
+      animation: duckFly 4.5s linear infinite;
+    }
+
+    .duck:hover {
+      transform: scale(1.08) rotate(-6deg);
+    }
+
+    .duck.hit {
+      animation-play-state: paused;
+      transform: scale(1.22) rotate(16deg);
+    }
+
+    .duck-message {
+      min-height: 32px;
+      margin-top: 14px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #7c2d12;
+    }
+
+    .reveal-box {
+      display: none;
+      margin-top: 18px;
+      text-align: center;
+      border-style: solid;
+      border-color: #fbcfe8;
+      animation: fadeUp 0.8s ease;
+    }
+
+    .reveal-box.show {
+      display: block;
+    }
+
+    .reveal-box h2 {
+      font-size: clamp(1.8rem, 5vw, 2.6rem);
+      margin: 0 0 10px;
+      color: #be185d;
+    }
+
+    .reveal-box p {
+      margin: 0 0 18px;
+      font-size: 1.2rem;
+    }
+
+    .location-photo {
+      width: 100%;
+      max-width: 460px;
+      border-radius: 22px;
+      border: 5px solid white;
+      box-shadow: 0 16px 30px rgba(190, 24, 93, 0.16);
+    }
+
+    .hint {
+      margin-top: 12px;
+      font-size: 0.95rem;
+      color: #475569;
+    }
+
+    .confetti {
+      position: fixed;
+      top: -10vh;
+      width: 14px;
+      height: 22px;
+      border-radius: 6px;
+      opacity: 0.9;
+      pointer-events: none;
+      animation: confettiFall linear forwards;
+      z-index: 999;
+    }
+
+    @keyframes pop {
+      0% { transform: scale(0.96); }
+      70% { transform: scale(1.02); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes bounceIn {
+      0% { transform: scale(0.7); opacity: 0; }
+      60% { transform: scale(1.06); opacity: 1; }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes drift {
+      from { transform: translateY(0); }
+      to { transform: translateY(60px); }
+    }
+
+    @keyframes confettiFall {
+      from {
+        transform: translate3d(0, 0, 0) rotate(0deg);
+      }
+      to {
+        transform: translate3d(var(--drift), 110vh, 0) rotate(720deg);
+      }
+    }
+
+    @keyframes partyPulse {
+      0% { transform: scale(1); box-shadow: 0 0 0 rgba(249, 168, 212, 0); }
+      40% { transform: scale(1.05); box-shadow: 0 0 0 14px rgba(249, 168, 212, 0.28); }
+      100% { transform: scale(1); box-shadow: 0 0 0 rgba(249, 168, 212, 0); }
+    }
+
+    @keyframes duckFly {
+      0% { left: -90px; top: 128px; }
+      20% { left: 12%; top: 82px; }
+      45% { left: 38%; top: 126px; }
+      68% { left: 63%; top: 76px; }
+      100% { left: calc(100% - 20px); top: 118px; }
+    }
+
+    @keyframes alienFly {
+      0% { left: -70px; top: 58px; }
+      20% { left: 15%; top: 95px; }
+      40% { left: 35%; top: 48px; }
+      65% { left: 58%; top: 102px; }
+      82% { left: 78%; top: 54px; }
+      100% { left: calc(100% - 10px); top: 88px; }
+    }
+
+    @keyframes laserBlast {
+      0% {
+        height: 0;
+        opacity: 0;
+      }
+      20% {
+        height: 60px;
+        opacity: 1;
+      }
+      100% {
+        height: 180px;
+        opacity: 0;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .card {
+        padding: 18px;
+        border-radius: 22px;
+      }
+
+      .question-box,
+      .game-box,
+      .space-box,
+      .reveal-box {
+        padding: 18px;
+      }
+
+      .answer-grid {
+        grid-template-columns: 1fr;
+      }
+
+      button {
+        width: 100%;
+      }
+
+      .duck {
+        font-size: 2.6rem;
+      }
+
+      .alien,
+      .spaceship {
+        font-size: 2.5rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="stars"></div>
+
+  <main class="card">
+    <section class="intro-screen" id="introScreen">
+      <div class="badge">A Special Birthday Adventure</div>
+      <h1 class="intro-title">Tap To Begin!</h1>
+      <p class="intro-subtitle">A birthday surprise powered by Aiken Ang and Papa Ang.</p>
+      <audio id="introAudio" src="audio/intro-loop.mp3" preload="auto"></audio>
+      <button class="intro-photo-btn" id="introPhotoButton" type="button" aria-label="Start the treasure hunt">
+        <div class="intro-photo-wrap">
+          <img class="intro-photo" id="introPhoto" src="images/intro-photo.jpg" alt="Aijay Ang birthday welcome photo">
+          <div class="intro-overlay">A birthday surprise powered by Aiken Ang and Papa Ang.</div>
+        </div>
+      </button>
+      <p class="intro-tap">Tap the picture to start the game</p>
+    </section>
+
+    <div class="hunt-content" id="huntContent">
+      <div class="badge">Treasure Hunt for Aijay Ang</div>
+      <h1>Find Your Prize!</h1>
+      <p class="intro">Solve all 3 riddles to unlock the secret hiding place.</p>
+      <p class="progress" id="progressText">Riddle 1 of 3</p>
+
+      <section class="question-box" id="questionBox">
+        <div class="question-label" id="questionLabel">Riddle Time</div>
+        <p class="riddle" id="riddleText"></p>
+
+        <div class="answer-grid" id="answerGrid"></div>
+
+        <p class="message" id="messageText" aria-live="polite"></p>
+      </section>
+
+      <section class="space-box" id="spaceBox">
+        <div class="question-label">Space Game</div>
+        <h2>Space Invaders Time!</h2>
+        <p>Press shoot and blast the alien 5 times before moving on to the next riddle.</p>
+        <div class="space-field" id="spaceField">
+          <div class="alien" id="alienTarget" aria-hidden="true">👾</div>
+          <div class="laser" id="laserBeam" aria-hidden="true"></div>
+          <div class="spaceship" aria-hidden="true">🚀</div>
+        </div>
+        <div class="space-controls">
+          <button class="space-shoot-btn" id="spaceShootButton" type="button">Shoot Laser 🚀</button>
+        </div>
+        <p class="space-message" id="spaceMessage" aria-live="polite"></p>
+      </section>
+
+      <section class="game-box" id="gameBox">
+        <div class="question-label">Bonus Game</div>
+        <h2>Duck Shooting Challenge!</h2>
+        <p>Tap the duck 5 times to win the final clue and unlock your prize.</p>
+        <div class="duck-field" id="duckField">
+          <button class="duck" id="duckButton" type="button" aria-label="Shoot the duck">🦆</button>
+        </div>
+        <p class="duck-message" id="duckMessage" aria-live="polite"></p>
+      </section>
+
+      <button class="reveal-btn" id="revealButton">Reveal Your Prize 🎁</button>
+
+      <section class="reveal-box" id="revealBox">
+        <h2>Congratulations, Aijay! 🎉</h2>
+        <p>Go here to find your reward!</p>
+        <img
+          class="location-photo"
+          id="locationPhoto"
+          src="images/present-location.jpg"
+          alt="Present location"
+        >
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const riddles = [
+      {
+        question: "I speak without a mouth and hear without ears. What am I?",
+        answer: "echo",
+        options: ["shadow", "echo", "whistle", "wind"]
+      },
+      {
+        question: "The more you take, the more you leave behind. What am I?",
+        answer: "footsteps",
+        options: ["footsteps", "sand", "coins", "socks"]
+      },
+      {
+        question: "What gets wetter the more it dries?",
+        answer: "towel",
+        options: ["soap", "towel", "sun", "raincoat"]
+      }
+    ];
+
+    const progressText = document.getElementById("progressText");
+    const introScreen = document.getElementById("introScreen");
+    const introPhotoButton = document.getElementById("introPhotoButton");
+    const introPhoto = document.getElementById("introPhoto");
+    const introAudio = document.getElementById("introAudio");
+    const huntContent = document.getElementById("huntContent");
+    const questionBox = document.getElementById("questionBox");
+    const riddleText = document.getElementById("riddleText");
+    const answerGrid = document.getElementById("answerGrid");
+    const messageText = document.getElementById("messageText");
+    const spaceBox = document.getElementById("spaceBox");
+    const alienTarget = document.getElementById("alienTarget");
+    const laserBeam = document.getElementById("laserBeam");
+    const spaceShootButton = document.getElementById("spaceShootButton");
+    const spaceMessage = document.getElementById("spaceMessage");
+    const gameBox = document.getElementById("gameBox");
+    const duckButton = document.getElementById("duckButton");
+    const duckMessage = document.getElementById("duckMessage");
+    const revealButton = document.getElementById("revealButton");
+    const revealBox = document.getElementById("revealBox");
+    const locationPhoto = document.getElementById("locationPhoto");
+
+    let currentIndex = 0;
+    const totalRiddles = riddles.length;
+    let audioContext;
+    let spaceHits = 0;
+    let duckHits = 0;
+    let introStarted = false;
+
+    function getAudioContext() {
+      if (!audioContext) {
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      }
+
+      if (audioContext.state === "suspended") {
+        audioContext.resume();
+      }
+
+      return audioContext;
+    }
+
+    function playToneSequence(steps) {
+      const ctx = getAudioContext();
+      const startTime = ctx.currentTime;
+
+      steps.forEach((step, index) => {
+        const oscillator = ctx.createOscillator();
+        const gainNode = ctx.createGain();
+        const noteStart = startTime + index * step.delay;
+        const noteEnd = noteStart + step.duration;
+
+        oscillator.type = step.type;
+        oscillator.frequency.setValueAtTime(step.frequency, noteStart);
+        gainNode.gain.setValueAtTime(0.0001, noteStart);
+        gainNode.gain.exponentialRampToValueAtTime(step.volume, noteStart + 0.02);
+        gainNode.gain.exponentialRampToValueAtTime(0.0001, noteEnd);
+
+        oscillator.connect(gainNode);
+        gainNode.connect(ctx.destination);
+        oscillator.start(noteStart);
+        oscillator.stop(noteEnd);
+      });
+    }
+
+    function playCorrectSound() {
+      playToneSequence([
+        { frequency: 523.25, duration: 0.16, delay: 0.18, volume: 0.08, type: "triangle" },
+        { frequency: 659.25, duration: 0.18, delay: 0.18, volume: 0.08, type: "triangle" },
+        { frequency: 783.99, duration: 0.24, delay: 0.18, volume: 0.09, type: "triangle" }
+      ]);
+    }
+
+    function playWrongSound() {
+      playToneSequence([
+        { frequency: 220, duration: 0.12, delay: 0.14, volume: 0.07, type: "sawtooth" },
+        { frequency: 180, duration: 0.16, delay: 0.14, volume: 0.07, type: "sawtooth" },
+        { frequency: 140, duration: 0.22, delay: 0.14, volume: 0.06, type: "square" }
+      ]);
+    }
+
+    function playUnlockSound() {
+      playToneSequence([
+        { frequency: 523.25, duration: 0.12, delay: 0.14, volume: 0.07, type: "triangle" },
+        { frequency: 659.25, duration: 0.12, delay: 0.14, volume: 0.07, type: "triangle" },
+        { frequency: 783.99, duration: 0.14, delay: 0.14, volume: 0.08, type: "triangle" },
+        { frequency: 1046.5, duration: 0.3, delay: 0.14, volume: 0.09, type: "sine" },
+        { frequency: 1318.51, duration: 0.36, delay: 0.14, volume: 0.08, type: "sine" }
+      ]);
+    }
+
+    function playDuckHitSound() {
+      playToneSequence([
+        { frequency: 392, duration: 0.08, delay: 0.1, volume: 0.06, type: "square" },
+        { frequency: 587.33, duration: 0.1, delay: 0.1, volume: 0.08, type: "triangle" },
+        { frequency: 880, duration: 0.18, delay: 0.1, volume: 0.08, type: "sine" }
+      ]);
+    }
+
+    function playLaserSound() {
+      playToneSequence([
+        { frequency: 740, duration: 0.06, delay: 0.08, volume: 0.05, type: "sawtooth" },
+        { frequency: 940, duration: 0.08, delay: 0.08, volume: 0.05, type: "square" }
+      ]);
+    }
+
+    function playAlienHitSound() {
+      playToneSequence([
+        { frequency: 659.25, duration: 0.08, delay: 0.08, volume: 0.06, type: "triangle" },
+        { frequency: 987.77, duration: 0.12, delay: 0.08, volume: 0.07, type: "sine" }
+      ]);
+    }
+
+    function continueToTreasureHunt() {
+      introScreen.classList.add("hide");
+      huntContent.classList.add("show");
+      showCurrentRiddle();
+      launchConfetti(18);
+      playUnlockSound();
+    }
+
+    function startTreasureHunt() {
+      if (introStarted) {
+        return;
+      }
+
+      introStarted = true;
+      introPhotoButton.disabled = true;
+      introPhotoButton.style.opacity = "0.92";
+      introAudio.currentTime = 0;
+      introAudio.play().then(() => {
+        introAudio.addEventListener("ended", continueToTreasureHunt, { once: true });
+      }).catch(() => {
+        continueToTreasureHunt();
+      });
+    }
+
+    function showCurrentRiddle() {
+      const current = riddles[currentIndex];
+      progressText.textContent = "Riddle " + (currentIndex + 1) + " of " + totalRiddles;
+      riddleText.textContent = '"' + current.question + '"';
+      answerGrid.style.display = "grid";
+      questionBox.style.display = "block";
+      spaceBox.classList.remove("show");
+      gameBox.classList.remove("show");
+      renderOptions(current.options);
+      messageText.textContent = "";
+      messageText.className = "message";
+      questionBox.classList.remove("pop");
+      void questionBox.offsetWidth;
+      questionBox.classList.add("pop");
+    }
+
+    function showMessage(text, type) {
+      messageText.textContent = text;
+      messageText.className = "message " + type;
+    }
+
+    function renderOptions(options) {
+      answerGrid.innerHTML = "";
+
+      options.forEach((option) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "option-btn";
+        button.textContent = option;
+        button.addEventListener("click", () => checkAnswer(option, button));
+        answerGrid.appendChild(button);
+      });
+    }
+
+    function setOptionsDisabled(disabled) {
+      const optionButtons = answerGrid.querySelectorAll(".option-btn");
+      optionButtons.forEach((button) => {
+        button.disabled = disabled;
+      });
+    }
+
+    function showSpaceGame() {
+      progressText.textContent = "Riddle 2 solved! Space game time!";
+      riddleText.textContent = "Blast the alien 5 times to unlock the last riddle.";
+      answerGrid.style.display = "none";
+      showMessage("Correct! Time for a space battle! 🚀", "success");
+      spaceHits = 0;
+      alienTarget.classList.remove("hit");
+      spaceShootButton.disabled = false;
+      spaceMessage.textContent = "Alien hits: 0 / 5";
+      spaceBox.classList.add("show");
+      spaceBox.scrollIntoView({ behavior: "smooth", block: "start" });
+      launchConfetti(24);
+    }
+
+    function showDuckGame() {
+      progressText.textContent = "Riddles solved! Bonus duck game time!";
+      riddleText.textContent = "Great job! One more fun challenge before your prize.";
+      answerGrid.style.display = "none";
+      questionBox.style.display = "block";
+      showMessage("Correct! All 3 riddles are solved! 🎉", "success");
+      gameBox.classList.add("show");
+      duckHits = 0;
+      duckMessage.textContent = "Hit the duck 5 times! 0 / 5";
+      duckButton.disabled = false;
+      duckButton.classList.remove("hit");
+      duckButton.textContent = "🦆";
+      gameBox.style.display = "block";
+      gameBox.scrollIntoView({ behavior: "smooth", block: "start" });
+      launchConfetti(45);
+    }
+
+    function unlockPrize() {
+      progressText.textContent = "Duck down! Prize unlocked!";
+      duckMessage.textContent = "Bullseye x5! Your prize button is ready! 🎯";
+      revealButton.classList.add("show");
+      revealButton.classList.remove("party");
+      void revealButton.offsetWidth;
+      revealButton.classList.add("party");
+      playUnlockSound();
+      launchConfetti(90);
+    }
+
+    function launchConfetti(amount) {
+      const colors = ["#f43f5e", "#22c55e", "#3b82f6", "#f59e0b", "#a855f7", "#14b8a6"];
+
+      for (let i = 0; i < amount; i += 1) {
+        const piece = document.createElement("span");
+        piece.className = "confetti";
+        piece.style.left = Math.random() * 100 + "vw";
+        piece.style.background = colors[i % colors.length];
+        piece.style.animationDuration = 2.6 + Math.random() * 2 + "s";
+        piece.style.setProperty("--drift", (Math.random() * 180 - 90) + "px");
+        document.body.appendChild(piece);
+
+        setTimeout(() => {
+          piece.remove();
+        }, 5000);
+      }
+    }
+
+    function revealPrize() {
+      revealBox.classList.add("show");
+      revealButton.disabled = true;
+      revealButton.style.opacity = "0.75";
+      revealButton.textContent = "Prize Revealed! ✨";
+      launchConfetti(54);
+      revealBox.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function checkAnswer(selectedAnswer, selectedButton) {
+      const correctAnswer = riddles[currentIndex].answer;
+      const solvedIndex = currentIndex;
+
+      if (selectedAnswer.trim().toLowerCase() === correctAnswer) {
+        selectedButton.classList.add("correct");
+        setOptionsDisabled(true);
+        playCorrectSound();
+        showMessage("Correct! 🎉", "success");
+
+        setTimeout(() => {
+          currentIndex += 1;
+
+          if (solvedIndex === 1) {
+            showSpaceGame();
+          } else if (currentIndex < totalRiddles) {
+            showCurrentRiddle();
+          } else {
+            showDuckGame();
+          }
+        }, 650);
+      } else {
+        selectedButton.classList.add("wrong");
+        playWrongSound();
+        showMessage("Try again 😊", "error");
+      }
+    }
+
+    function shootAlien() {
+      if (spaceHits >= 5) {
+        return;
+      }
+
+      playLaserSound();
+      laserBeam.classList.remove("fire");
+      void laserBeam.offsetWidth;
+      laserBeam.classList.add("fire");
+      const alienRect = alienTarget.getBoundingClientRect();
+      const fieldRect = document.getElementById("spaceField").getBoundingClientRect();
+      const shooterX = fieldRect.left + fieldRect.width / 2;
+      const alienCenterX = alienRect.left + alienRect.width / 2;
+      const isHit = Math.abs(alienCenterX - shooterX) < 55;
+
+      if (!isHit) {
+        spaceMessage.textContent = "Missed! Try again. Alien hits: " + spaceHits + " / 5";
+        return;
+      }
+
+      alienTarget.classList.add("hit");
+      playAlienHitSound();
+      spaceHits += 1;
+      spaceMessage.textContent = "Alien hits: " + spaceHits + " / 5";
+
+      setTimeout(() => {
+        alienTarget.classList.remove("hit");
+      }, 180);
+
+      if (spaceHits >= 5) {
+        spaceShootButton.disabled = true;
+        spaceMessage.textContent = "Alien hits: 5 / 5. You won! 🌟";
+
+        setTimeout(() => {
+          spaceBox.classList.remove("show");
+          currentIndex = 2;
+          showCurrentRiddle();
+        }, 650);
+      }
+    }
+
+    function hitDuck() {
+      if (duckHits >= 5) {
+        return;
+      }
+
+      playDuckHitSound();
+      duckHits += 1;
+      duckButton.classList.add("hit");
+      duckButton.textContent = "💥";
+      duckMessage.textContent = "Hit the duck 5 times! " + duckHits + " / 5";
+
+      if (duckHits < 5) {
+        setTimeout(() => {
+          duckButton.classList.remove("hit");
+          duckButton.textContent = "🦆";
+        }, 220);
+      } else {
+        duckButton.disabled = true;
+
+        setTimeout(() => {
+          gameBox.style.display = "none";
+          unlockPrize();
+        }, 600);
+      }
+    }
+
+    spaceShootButton.addEventListener("click", shootAlien);
+    duckButton.addEventListener("click", hitDuck);
+    revealButton.addEventListener("click", revealPrize);
+    introPhotoButton.addEventListener("click", startTreasureHunt);
+
+    introPhoto.addEventListener("error", () => {
+      introPhoto.src =
+        "data:image/svg+xml;utf8," +
+        encodeURIComponent(
+          "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 900 1125'>" +
+          "<rect width='900' height='1125' fill='#fce7f3'/>" +
+          "<rect x='55' y='55' width='790' height='1015' rx='44' fill='#fff7ed' stroke='#ec4899' stroke-width='12' stroke-dasharray='18 10'/>" +
+          "<text x='450' y='420' text-anchor='middle' font-size='54' font-family='Trebuchet MS, sans-serif' fill='#9d174d'>Add your intro photo here</text>" +
+          "<text x='450' y='510' text-anchor='middle' font-size='34' font-family='Trebuchet MS, sans-serif' fill='#7c3aed'>images/intro-photo.jpg</text>" +
+          "</svg>"
+        );
+    }, { once: true });
+
+    locationPhoto.addEventListener("error", () => {
+      locationPhoto.src =
+        "data:image/svg+xml;utf8," +
+        encodeURIComponent(
+          "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 900 600'>" +
+          "<rect width='900' height='600' fill='#fde68a'/>" +
+          "<rect x='60' y='70' width='780' height='460' rx='36' fill='#fff7ed' stroke='#fb7185' stroke-width='12' stroke-dasharray='18 10'/>" +
+          "<text x='450' y='245' text-anchor='middle' font-size='54' font-family='Trebuchet MS, sans-serif' fill='#9d174d'>Add your present photo here</text>" +
+          "<text x='450' y='325' text-anchor='middle' font-size='34' font-family='Trebuchet MS, sans-serif' fill='#0f766e'>images/present-location.jpg</text>" +
+          "<circle cx='170' cy='150' r='40' fill='#f59e0b'/>" +
+          "<path d='M690 415 q50 -90 110 0' stroke='#22c55e' stroke-width='18' fill='none' stroke-linecap='round'/>" +
+          "</svg>"
+        );
+    }, { once: true });
+
+  </script>
+</body>
+</html>
